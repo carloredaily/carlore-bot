@@ -1,0 +1,6 @@
+# torch is installed separately in the workflow (CPU-only build, much smaller)
+anthropic>=2.22,<3
+kokoro==0.9.4
+numpy
+pillow>=10
+requests

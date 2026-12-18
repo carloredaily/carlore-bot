@@ -1,0 +1,62 @@
+# One topic per line. The bot picks the next one each day (by date) and loops at the end.
+# Lines starting with # are ignored. Add, remove or reorder freely.
+Ferrari 250 GTO: why it is the most valuable car ever sold
+Lamborghini Miura: the car that invented the supercar
+Lamborghini Countach: the poster car of the 80s
+Mercedes-Benz 300 SL Gullwing: why the doors open upwards
+Porsche 911 (1964): how a Beetle-based design became a legend
+Jaguar E-Type: the car Enzo Ferrari called the most beautiful ever made
+Ford GT40: how Ford beat Ferrari at Le Mans
+Shelby Cobra: a British roadster with an American V8
+DeLorean DMC-12: the car famous for a film, not for sales
+BMW M1: BMW's only mid-engine supercar of its era
+Ferrari F40: the last car Enzo Ferrari approved
+Porsche 959: the 80s supercar that was a technology lab
+Toyota 2000GT: Japan's first supercar
+Nissan Skyline GT-R R32: why it was nicknamed Godzilla
+Mazda Cosmo Sport: the first rotary sports car
+Volkswagen Beetle: the best-selling car of one design
+Mini (1959): how a tiny car won the Monte Carlo Rally
+Citroen DS: the car that saved a French president
+Aston Martin DB5: the most famous spy car
+Chevrolet Corvette C1: America's first sports car
+Ford Mustang (1964): the car that created the pony car
+Dodge Charger (1969): muscle car icon
+Plymouth Superbird: the wing that got banned from NASCAR
+Pontiac GTO: the first muscle car
+Lancia Stratos: built only to win rallies
+Audi Quattro: the car that changed rallying forever
+Lancia Delta Integrale: six world rally titles in a row
+Ford RS200: the Group B monster
+Peugeot 205 T16: Group B champion
+Group B rally: why it was banned in 1986
+Mercedes-Benz 190E Evo II: the DTM homologation special
+BMW E30 M3: the most successful touring car
+Lotus Esprit: the car that turned into a submarine on screen
+Bugatti EB110: the forgotten supercar of the 90s
+McLaren F1: the fastest car of the 90s
+Jaguar XJ220: the supercar that disappointed its buyers
+Ferrari Testarossa: the 80s icon with side strakes
+Lamborghini LM002: the Rambo Lambo
+Toyota AE86: the drift legend
+Honda NSX (1990): the supercar tuned by Ayrton Senna
+Mazda MX-5 (1989): the best-selling two-seat roadster
+Fiat 500 (1957): Italy's people's car
+Saab 900 Turbo: the plane-maker's car
+Volvo 240: the brick that would not die
+Range Rover (1970): the first luxury SUV
+Land Rover Series I: the farm vehicle that conquered the world
+Rolls-Royce Silver Ghost: the best car in the world in 1907
+Ford Model T: the car that put the world on wheels
+Bugatti Type 57 Atlantic: the missing car worth millions
+Alfa Romeo 33 Stradale: one of the most beautiful cars ever
+Ferrari Dino 246 GT: the Ferrari without the Ferrari badge
+Maserati Ghibli (1967): the Grand Tourer from Modena
+De Tomaso Pantera: an Italian body with a Ford V8
+AMC Gremlin: the strangest American compact
+Tucker 48: the car that was ahead of its time
+Chrysler Turbine Car: the jet-engine car you could borrow
+Citroen 2CV: designed to carry eggs across a field
+Trabant: the car made of plastic
+Porsche 917: the car that won Le Mans for Porsche
+Ferrari 288 GTO: the first of the Ferrari hypercars
