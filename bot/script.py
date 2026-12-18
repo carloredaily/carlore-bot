@@ -17,7 +17,7 @@ misread (write "miles per hour", not "mph"), and spell out numbers that are awkw
 Rules:
 - Only use facts that are well documented. If you are not sure about a number or a date, \
 leave it out. Never invent quotes.
-- 85 to 110 words in total, so the video lasts 30 to 40 seconds.
+- 70 to 90 words in total, so the video lasts 30 to 40 seconds. Count them.
 - Segment 1 is the hook: one punchy sentence that makes people stop scrolling.
 - Then 4 to 6 short segments with the story, each one or two sentences.
 - The last segment asks the viewer a simple question to answer in the comments.

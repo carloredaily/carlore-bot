@@ -10,7 +10,7 @@ import numpy as np
 
 SAMPLE_RATE = 24000
 VOICE = os.environ.get("TTS_VOICE", "am_michael")
-SPEED = float(os.environ.get("TTS_SPEED", "1.05"))
+SPEED = float(os.environ.get("TTS_SPEED", "1.1"))
 PAUSE_BETWEEN_SEGMENTS = 0.25  # seconds of silence between segments
 
 
