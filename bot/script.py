@@ -29,9 +29,12 @@ image_query, a short Wikimedia Commons search that names the exact car, for exam
 stage, a factory, a designer at work, a crowd, a highway at night, money). Give \
 scene_query, a 2 to 5 word stock video search with no brand or model names, for example \
 "rally car gravel jump", "vintage race cars track", "car factory assembly line".
-  Always fill both image_query and scene_query (the other one is a fallback). Use "car" \
-for the hook and for at least half of the segments, so viewers see the real car. Never \
-pick a scene that suggests something untrue (for example a race the car never ran).
+  Always fill both image_query and scene_query (the other one is a fallback). The hook \
+is always "car". Use "scene" for 2 or 3 of the other segments: every segment about an \
+event, a place or an action (winning races or rallies, a factory, speed, a designer, \
+money, a film) should be a "scene", so the video has moving footage that matches what \
+is said. Never pick a scene that suggests something untrue (for example a race the car \
+never ran); for a car that never raced, use scenes like "sports car mountain road".
 - on_screen_title: 2 to 6 words shown on screen during the hook, in capitals is fine.
 - caption: 1 to 3 short sentences for the Instagram caption, ending with a question.
 - hashtags: 8 to 12 relevant hashtags without the # sign."""
