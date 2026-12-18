@@ -1,4 +1,5 @@
-# torch is installed separately in the workflow (CPU-only build, much smaller)
+# torch is installed separately in the workflow (CPU-only build 2.8.0; newer torch removed
+# torch.jit.script, which the spaCy part of the voice engine still needs)
 anthropic>=2.22,<3
 kokoro==0.9.4
 numpy
