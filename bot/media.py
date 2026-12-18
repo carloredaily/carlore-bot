@@ -5,6 +5,7 @@ from __future__ import annotations
 import html
 import os
 import re
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -41,9 +42,13 @@ def _commons_candidates(query: str) -> list[dict]:
         "iiprop": "url|size|extmetadata|mime",
         "iiurlwidth": 1600,
     }
-    r = requests.get(COMMONS_API, params=params, headers={"User-Agent": USER_AGENT}, timeout=30)
-    r.raise_for_status()
-    data = r.json()
+    for attempt in range(4):  # Commons search is sometimes "too busy"; wait and retry
+        r = requests.get(COMMONS_API, params=params, headers={"User-Agent": USER_AGENT}, timeout=30)
+        r.raise_for_status()
+        data = r.json()
+        if data.get("error", {}).get("code") != "cirrussearch-too-busy-error":
+            break
+        time.sleep(10 * (attempt + 1))
     if "error" in data or "warnings" in data:
         print(f"Commons API said: {data.get('error') or data.get('warnings')}")
     pages = sorted(data.get("query", {}).get("pages", {}).values(), key=lambda p: p.get("index", 99))
