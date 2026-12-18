@@ -52,7 +52,14 @@ SCHEMA = {
 }
 
 
-def write_script(topic: str) -> dict:
+FACT_CHECK = """You are a meticulous automotive historian checking a script before it is \
+published. Check every claim: names, years, numbers, records, who did what. Fix anything \
+that is wrong. If a claim is doubtful or disputed, remove it or rephrase it so it is \
+certainly true (for example "around" or "one of the"). Keep the style, structure, word \
+count and image queries. Return the full corrected script in the same JSON format."""
+
+
+def _ask(system: str, user: str, effort: str) -> dict:
     client = anthropic.Anthropic()
     response = client.beta.messages.create(
         model=MODEL,
@@ -60,14 +67,14 @@ def write_script(topic: str) -> dict:
         betas=["server-side-fallback-2026-07-01"],
         fallbacks="default",
         output_config={
-            "effort": "low",
+            "effort": effort,
             "format": {"type": "json_schema", "schema": SCHEMA},
         },
-        system=SYSTEM,
-        messages=[{"role": "user", "content": f"Topic for today's Reel: {topic}"}],
+        system=system,
+        messages=[{"role": "user", "content": user}],
     )
     if response.stop_reason == "refusal":
-        raise RuntimeError(f"Claude declined the topic: {topic}")
+        raise RuntimeError(f"Claude declined the request: {user[:80]}")
     if response.stop_reason == "max_tokens":
         raise RuntimeError("Script was cut off (max_tokens)")
     text = "".join(b.text for b in response.content if b.type == "text")
@@ -75,3 +82,14 @@ def write_script(topic: str) -> dict:
     if not 3 <= len(script["segments"]) <= 9:
         raise RuntimeError(f"Unexpected number of segments: {len(script['segments'])}")
     return script
+
+
+def write_script(topic: str) -> dict:
+    draft = _ask(SYSTEM, f"Topic for today's Reel: {topic}", effort="low")
+    checked = _ask(
+        FACT_CHECK,
+        f"Topic: {topic}\n\nScript to check:\n{json.dumps(draft, indent=2)}",
+        effort="high",
+    )
+    print("Draft before fact check:\n" + "\n".join(s["text"] for s in draft["segments"]))
+    return checked
