@@ -21,9 +21,17 @@ leave it out. Never invent quotes.
 - Segment 1 is the hook: one punchy sentence that makes people stop scrolling.
 - Then 4 to 6 short segments with the story, each one or two sentences.
 - The last segment asks the viewer a simple question to answer in the comments.
-- For every segment give an image_query: a short Wikimedia Commons search for a photo \
-that fits that moment, always naming the exact car (for example "Ferrari 250 GTO 1962" or \
-"Ford GT40 Le Mans 1966"). Use different angles or contexts across segments.
+- The picture must show what the voice says at that moment. For every segment choose:
+  - visual "car": show the exact car (its looks, a detail, the car itself). Give \
+image_query, a short Wikimedia Commons search that names the exact car, for example \
+"Ferrari 250 GTO 1962" or "Ford GT40 Le Mans 1966". Use different angles across segments.
+  - visual "scene": the sentence is about something around the car (racing, a rally \
+stage, a factory, a designer at work, a crowd, a highway at night, money). Give \
+scene_query, a 2 to 5 word stock video search with no brand or model names, for example \
+"rally car gravel jump", "vintage race cars track", "car factory assembly line".
+  Always fill both image_query and scene_query (the other one is a fallback). Use "car" \
+for the hook and for at least half of the segments, so viewers see the real car. Never \
+pick a scene that suggests something untrue (for example a race the car never ran).
 - on_screen_title: 2 to 6 words shown on screen during the hook, in capitals is fine.
 - caption: 1 to 3 short sentences for the Instagram caption, ending with a question.
 - hashtags: 8 to 12 relevant hashtags without the # sign."""
@@ -38,9 +46,11 @@ SCHEMA = {
                 "type": "object",
                 "properties": {
                     "text": {"type": "string"},
+                    "visual": {"type": "string", "enum": ["car", "scene"]},
                     "image_query": {"type": "string"},
+                    "scene_query": {"type": "string"},
                 },
-                "required": ["text", "image_query"],
+                "required": ["text", "visual", "image_query", "scene_query"],
                 "additionalProperties": False,
             },
         },
@@ -56,7 +66,8 @@ FACT_CHECK = """You are a meticulous automotive historian checking a script befo
 published. Check every claim: names, years, numbers, records, who did what. Fix anything \
 that is wrong. If a claim is doubtful or disputed, remove it or rephrase it so it is \
 certainly true (for example "around" or "one of the"). Keep the style, structure, word \
-count and image queries. Return the full corrected script in the same JSON format."""
+count, visuals and queries, but change a visual or query if it would show \
+something untrue. Return the full corrected script in the same JSON format."""
 
 
 def _ask(system: str, user: str, effort: str) -> dict:

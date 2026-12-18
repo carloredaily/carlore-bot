@@ -33,12 +33,12 @@ def build_caption(script: dict, credits: list[str]) -> str:
     caption = f"{script['caption']}\n\nFollow @carlore.daily for a new classic car story every day.\n\n{tags}"
     unique = list(dict.fromkeys(c for c in credits if c))
     if unique:
-        caption += "\n\nPhotos: " + "; ".join(unique)
+        caption += "\n\nFootage: " + "; ".join(unique)
     return caption[:2200]
 
 
 def generate(out: Path) -> None:
-    from .media import find_photos
+    from .media import find_visuals
     from .render import render
     from .script import write_script
     from .voice import synthesize
@@ -58,12 +58,12 @@ def generate(out: Path) -> None:
     segments = synthesize(texts, wav)
 
     car_name = topic.split(":")[0].strip()
-    photos = find_photos([s["image_query"] for s in script["segments"]], car_name, work / "photos")
+    visuals = find_visuals(script["segments"], car_name, work / "media")
 
     video_name = f"reel-{day.isoformat()}.mp4"
-    duration = render(segments, [p.path for p in photos], script["on_screen_title"], wav, str(out / video_name),
+    duration = render(segments, visuals, script["on_screen_title"], wav, str(out / video_name),
                       seed=day.toordinal())
-    caption = build_caption(script, [p.credit for p in photos])
+    caption = build_caption(script, [c.credit for clips in visuals for c in clips])
 
     meta = {"date": day.isoformat(), "topic": topic, "video": video_name, "duration": round(duration, 1),
             "caption": caption, "script": texts}

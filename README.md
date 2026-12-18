@@ -9,7 +9,7 @@ Elke dag om 16:00 (Belgische tijd) draait de workflow **Daily Reel** op GitHub:
 1. **Onderwerp**: het volgende onderwerp uit `topics.txt`.
 2. **Script**: Claude schrijft een script van 30 tot 40 seconden, met een hook, het verhaal en een vraag aan de kijker.
 3. **Stem**: Kokoro, een gratis open-source AI-stem, leest het script voor.
-4. **Beeld**: vrij te gebruiken foto's van die auto via Wikimedia Commons, met Pexels als reserve. De fotografen worden vermeld in de caption.
+4. **Beeld**: per zin kiest Claude wat er getoond moet worden. Gaat het over de auto zelf, dan zoekt de bot vrije video's en foto's van die exacte auto op Wikimedia Commons. Gaat het over iets rond de auto (een rally, een fabriek, een race), dan zoekt hij een passende stockvideo op Pixabay. Makers worden vermeld in de caption.
 5. **Montage**: verticale video van 1080x1920 met een langzame zoom, een titel en ondertitels woord per woord.
 6. **Preview**: de video verschijnt op `https://carloredaily.github.io/carlore-bot/`.
 7. **Posten**: automatisch als `AUTO_PUBLISH` aan staat. Anders druk je zelf op **Publish latest Reel**.
@@ -32,8 +32,8 @@ Ga naar **Settings > Pages > Build and deployment > Source** en kies **GitHub Ac
 3. Ga naar **API keys > Create key** en kopieer de sleutel.
 4. Ga in GitHub naar **Settings > Secrets and variables > Actions > New repository secret**. Naam: `ANTHROPIC_API_KEY`, waarde: de sleutel.
 
-### 4. Pexels (optioneel, gratis)
-Maak een sleutel aan op https://www.pexels.com/api/ en voeg die toe als secret `PEXELS_API_KEY`. Pexels is alleen een reserve voor als Wikimedia geen goede foto heeft.
+### 4. Pixabay (gratis, voor bewegend beeld)
+Maak een account op https://pixabay.com en open https://pixabay.com/api/docs/. Je sleutel staat bij de parameter **key**. Voeg die toe als secret `PIXABAY_API_KEY`. Zonder die sleutel gebruikt de bot alleen Wikimedia. Een Pexels-sleutel (`PEXELS_API_KEY`) werkt ook, als je er een hebt.
 
 ### 5. Eerste testvideo
 Ga naar **Actions > Daily Reel > Run workflow**. Na ongeveer 10 minuten staat de video op de preview-pagina.

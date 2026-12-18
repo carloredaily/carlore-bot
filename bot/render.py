@@ -8,6 +8,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+from .media import Clip
 from .voice import Segment, Word
 
 W, H, FPS = 1080, 1920, 30
@@ -44,10 +45,10 @@ def _rounded_mask(w: int, h: int, r: int) -> Image.Image:
     return m
 
 
-class _Shot:
-    """One photo with a Ken Burns move (slow zoom in or out, slight pan)."""
+class PhotoShot:
+    """One photo with a Ken Burns move (zoom in or out, pan)."""
 
-    def __init__(self, path: str, rng: random.Random):
+    def __init__(self, path: str, rng: random.Random, duration: float, mask: Image.Image):
         src = Image.open(path).convert("RGB")
         # largest 3:2 window inside the photo
         if src.width / src.height > FG_W / FG_H:
@@ -56,17 +57,72 @@ class _Shot:
             bw, bh = src.width, src.width * FG_H / FG_W
         self.src, self.bw, self.bh = src, bw, bh
         self.zoom_in = rng.random() < 0.6
-        self.pan = rng.uniform(-0.5, 0.5)
+        self.pan = rng.choice([-1, 1]) * rng.uniform(0.5, 1.0)
         self.bg = _background(src)
+        self.duration, self.mask = duration, mask
 
-    def frame(self, p: float) -> Image.Image:
-        """p goes from 0 to 1 over the shot."""
-        z = 1 + 0.12 * (p if self.zoom_in else 1 - p)
+    def frame(self, t: float) -> Image.Image:
+        p = min(max(t / self.duration, 0), 1)
+        z = 1 + 0.2 * (p if self.zoom_in else 1 - p)
         cw, ch = self.bw / z, self.bh / z
-        cx = self.src.width / 2 + self.pan * (self.bw - cw) * (p - 0.5)
+        cx = self.src.width / 2 + self.pan * (self.bw - cw) / 2 * (2 * p - 1)
         cy = self.src.height / 2
         box = (cx - cw / 2, cy - ch / 2, cx + cw / 2, cy + ch / 2)
-        return self.src.resize((FG_W, FG_H), Image.BILINEAR, box=box)
+        out = self.bg.copy()
+        out.paste(self.src.resize((FG_W, FG_H), Image.BILINEAR, box=box), ((W - FG_W) // 2, FG_Y), self.mask)
+        return out
+
+    def close(self) -> None:
+        pass
+
+
+class VideoShot:
+    """A video clip, read frame by frame through ffmpeg. Fullscreen fills 1080x1920,
+    otherwise it plays in the same window as the photos over a blurred background."""
+
+    def __init__(self, path: str, fullscreen: bool, duration: float, mask: Image.Image):
+        self.fullscreen, self.mask = fullscreen, mask
+        self.size = (W, H) if fullscreen else (FG_W, FG_H)
+        w, h = self.size
+        length = _probe_seconds(path)
+        offset = max(0.0, min(1.0, length - duration - 0.1)) if length > duration else 0.0
+        vf = f"fps={FPS},scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h}"
+        if fullscreen:
+            vf += ",eq=brightness=-0.06"  # keeps the white captions readable
+        cmd = ["ffmpeg", "-loglevel", "error", "-stream_loop", "-1", "-ss", f"{offset:.2f}", "-i", path,
+               "-t", f"{duration + 0.5:.2f}", "-an", "-vf", vf, "-pix_fmt", "rgb24", "-f", "rawvideo", "-"]
+        self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        self.nbytes = w * h * 3
+        self.last: Image.Image | None = None
+        self.bg: Image.Image | None = None
+
+    def frame(self, t: float) -> Image.Image:
+        data = self.proc.stdout.read(self.nbytes)
+        if len(data) == self.nbytes:
+            self.last = Image.frombytes("RGB", self.size, data)
+        if self.last is None:
+            self.last = Image.new("RGB", self.size, (0, 0, 0))
+        if self.fullscreen:
+            return self.last.copy()
+        if self.bg is None:
+            self.bg = _background(self.last)
+        out = self.bg.copy()
+        out.paste(self.last, ((W - FG_W) // 2, FG_Y), self.mask)
+        return out
+
+    def close(self) -> None:
+        self.proc.stdout.close()
+        self.proc.kill()
+        self.proc.wait()
+
+
+def _probe_seconds(path: str) -> float:
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of",
+                          "default=nw=1:nk=1", path], capture_output=True, text=True).stdout.strip()
+    try:
+        return float(out)
+    except ValueError:
+        return 0.0
 
 
 def _word_groups(words: list[Word], max_words: int = 3, max_chars: int = 16) -> list[list[Word]]:
@@ -100,16 +156,27 @@ def _wrap(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont, ma
 
 def render(
     segments: list[Segment],
-    photos: list[str],
+    visuals: list[list[Clip]],
     title: str,
     wav_path: str,
     out_path: str,
     seed: int = 0,
 ) -> float:
     rng = random.Random(seed)
-    shots = [_Shot(p, rng) for p in photos]
     duration = segments[-1].end + TAIL
     n_frames = int(duration * FPS)
+
+    # timeline: (start, end, clip); long photo segments get two photos for more movement
+    timeline: list[tuple[float, float, Clip]] = []
+    for i, seg in enumerate(segments):
+        start = 0.0 if i == 0 else seg.start
+        end = segments[i + 1].start if i + 1 < len(segments) else duration
+        clips = visuals[min(i, len(visuals) - 1)]
+        if clips[0].kind == "photo" and len(clips) > 1 and end - start > 3.5:
+            mid = (start + end) / 2
+            timeline += [(start, mid, clips[0]), (mid, end, clips[1])]
+        else:
+            timeline.append((start, end, clips[0]))
 
     caption_font = ImageFont.truetype(FONT_BLACK, 84)
     title_font = ImageFont.truetype(FONT_BLACK, 76)
@@ -148,16 +215,22 @@ def render(
     ]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
 
+    current, shot = -1, None
     for f in range(n_frames):
         t = f / FPS
         idx = max(i for i, s in enumerate(segments) if s.start <= t or i == 0)
-        seg = segments[idx]
-        seg_end = segments[idx + 1].start if idx + 1 < len(segments) else duration
-        p = (t - seg.start) / max(seg_end - seg.start, 0.01)
-        shot = shots[min(idx, len(shots) - 1)]
+        k = max(j for j, e in enumerate(timeline) if e[0] <= t or j == 0)
+        if k != current:
+            if shot:
+                shot.close()
+            start, end, clip = timeline[k]
+            if clip.kind == "video":
+                shot = VideoShot(clip.path, clip.fullscreen, end - start, mask)
+            else:
+                shot = PhotoShot(clip.path, rng, end - start, mask)
+            current = k
 
-        frame = shot.bg.copy()
-        frame.paste(shot.frame(min(max(p, 0), 1)), ((W - FG_W) // 2, FG_Y), mask)
+        frame = shot.frame(t - timeline[k][0])
         draw = ImageDraw.Draw(frame)
 
         # handle at the top
@@ -186,6 +259,8 @@ def render(
 
         proc.stdin.write(frame.tobytes())
 
+    if shot:
+        shot.close()
     proc.stdin.close()
     if proc.wait() != 0:
         raise RuntimeError("ffmpeg failed")

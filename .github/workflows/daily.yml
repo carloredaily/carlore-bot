@@ -49,6 +49,7 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           TOPIC_OVERRIDE: ${{ inputs.topic }}
           TTS_VOICE: ${{ vars.TTS_VOICE || 'am_michael' }}
 
