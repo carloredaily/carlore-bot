@@ -28,7 +28,9 @@ image_query, a short Wikimedia Commons search that names the exact car, for exam
   - visual "scene": the sentence is about something around the car (racing, a rally \
 stage, a factory, a designer at work, a crowd, a highway at night, money). Give \
 scene_query, a 2 to 5 word stock video search with no brand or model names, for example \
-"rally car gravel jump", "vintage race cars track", "car factory assembly line".
+"vintage rally car gravel", "vintage race cars track", "car factory assembly line". \
+Add "vintage" or "classic" when the era matters. Only choose "scene" when stock footage can \
+honestly show it.
   Always fill both image_query and scene_query (the other one is a fallback). The hook \
 is always "car". Use "scene" for 2 or 3 of the other segments: every segment about an \
 event, a place or an action (winning races or rallies, a factory, speed, a designer, \

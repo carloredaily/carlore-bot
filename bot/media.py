@@ -11,6 +11,8 @@ from pathlib import Path
 
 import requests
 
+from .vision import pick
+
 USER_AGENT = "CarloreDailyBot/1.0 (https://github.com/carloredaily/carlore-bot)"
 COMMONS_API = "https://commons.wikimedia.org/w/api.php"
 PEXELS_API = "https://api.pexels.com/v1/search"
@@ -85,6 +87,7 @@ def _commons_candidates(query: str, kind: str = "photo") -> list[dict]:
             {
                 "url": (info.get("thumburl") or info["url"]) if kind == "photo" else info["url"],
                 "credit": f"{artist[:60]} ({license_name}, Wikimedia Commons)" if needs_credit else "",
+                "thumb": info.get("thumburl"),
             }
         )
     print(f"Commons {kind} '{query}': {len(pages)} results, {len(out)} usable, skipped {reasons}")
@@ -127,7 +130,8 @@ def _pexels_videos(query: str, orientation: str) -> list[dict]:
             files = [f for f in files if f["width"] > f["height"] and 1280 <= f["width"] <= 2560]
         if files:
             best = min(files, key=lambda f: abs(f["height"] - 1920) if orientation == "portrait" else abs(f["width"] - 1920))
-            out.append({"url": best["link"], "credit": "", "id": f"pexels-{v['id']}"})
+            out.append({"url": best["link"], "credit": "", "id": f"pexels-{v['id']}", "thumb": v.get("image"),
+                        "portrait": orientation == "portrait"})
     print(f"Pexels video '{query}' ({orientation}): {len(out)} usable")
     return out
 
@@ -150,7 +154,7 @@ def _pixabay_videos(query: str) -> list[dict]:
             continue
         best = min(good, key=lambda v: abs(max(v["width"], v["height"]) - 1920))
         out.append({"url": best["url"], "credit": "", "id": f"pixabay-{hit['id']}",
-                    "portrait": best["height"] > best["width"]})
+                    "portrait": best["height"] > best["width"], "thumb": best.get("thumbnail")})
     print(f"Pixabay video '{query}': {len(out)} usable")
     return out
 
@@ -225,18 +229,21 @@ def find_visuals(segments: list[dict], car_name: str, workdir: Path) -> list[lis
                 return clips
         return take(_pixabay_photos("classic car") + _pexels_candidates("classic car"), "photo", False, limit)
 
+    def checked(cands: list[dict], sentence: str) -> list[Clip]:
+        """Let Claude look at the unused candidates and keep only one that really fits."""
+        fresh = [c for c in cands if (c.get("id") or c["url"]) not in used]
+        choice = pick(sentence, car_name, fresh) if fresh else None
+        return take([choice], "video", False, 1) if choice else []
+
     result: list[list[Clip]] = []
     car_videos = _commons_candidates(car_name, "video")  # real footage of the exact car, if any
     for seg in segments:
         clips: list[Clip] = []
         if seg.get("visual") == "scene":
-            clips = take(_pexels_videos(seg["scene_query"], "portrait"), "video", True, 1)
-            if not clips:
-                clips = take(_pixabay_videos(seg["scene_query"]), "video", False, 1)
-            if not clips:
-                clips = take(_pexels_videos(seg["scene_query"], "landscape"), "video", False, 1)
+            q = seg["scene_query"]
+            clips = checked(_pexels_videos(q, "portrait") + _pixabay_videos(q), seg["text"])
         elif car_videos:
-            clips = take(car_videos, "video", False, 1)
+            clips = checked(car_videos, seg["text"])
         if not clips:
             clips = car_photos(seg["image_query"], 2)
         if not clips:
