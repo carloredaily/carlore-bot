@@ -43,19 +43,27 @@ def _commons_candidates(query: str) -> list[dict]:
     }
     r = requests.get(COMMONS_API, params=params, headers={"User-Agent": USER_AGENT}, timeout=30)
     r.raise_for_status()
-    pages = sorted(r.json().get("query", {}).get("pages", {}).values(), key=lambda p: p.get("index", 99))
+    data = r.json()
+    if "error" in data or "warnings" in data:
+        print(f"Commons API said: {data.get('error') or data.get('warnings')}")
+    pages = sorted(data.get("query", {}).get("pages", {}).values(), key=lambda p: p.get("index", 99))
     out = []
+    reasons: dict[str, int] = {}
     for p in pages:
         info = (p.get("imageinfo") or [{}])[0]
         meta = info.get("extmetadata", {})
         license_name = _strip_html(meta.get("LicenseShortName", {}).get("value", ""))
+        reason = None
         if info.get("mime") not in ("image/jpeg", "image/png"):
-            continue
-        if not ALLOWED_LICENSES.match(license_name):
-            continue
-        if info.get("width", 0) < 900 or info.get("width", 0) < info.get("height", 1):
-            continue  # want large landscape photos
-        if BAD_WORDS.search(p.get("title", "")):
+            reason = f"type {info.get('mime')}"
+        elif not ALLOWED_LICENSES.match(license_name):
+            reason = f"license {license_name!r}"
+        elif info.get("width", 0) < 900 or info.get("width", 0) < info.get("height", 1):
+            reason = "small or portrait"  # want large landscape photos
+        elif BAD_WORDS.search(p.get("title", "")):
+            reason = "unwanted subject"
+        if reason:
+            reasons[reason] = reasons.get(reason, 0) + 1
             continue
         artist = _strip_html(meta.get("Artist", {}).get("value", "")) or "unknown"
         needs_credit = not re.match(r"^(cc0|public domain|pd)", license_name, re.I)
@@ -65,6 +73,7 @@ def _commons_candidates(query: str) -> list[dict]:
                 "credit": f"{artist[:60]} ({license_name}, Wikimedia Commons)" if needs_credit else "",
             }
         )
+    print(f"Commons '{query}': {len(pages)} results, {len(out)} usable, skipped {reasons}")
     return out
 
 
