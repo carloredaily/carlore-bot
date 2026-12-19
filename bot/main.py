@@ -87,6 +87,7 @@ def _preview_page(meta: dict) -> str:
 video{{width:100%;border-radius:12px}}pre{{white-space:pre-wrap;background:#222;padding:12px;border-radius:8px}}</style>
 </head><body><h2>{html.escape(meta['topic'])}</h2><p>{meta['date']} &middot; {meta['duration']}s</p>
 <video src="{meta['video']}" poster="{meta.get('cover', '')}" controls playsinline></video>
+<p><a href="{meta['video']}" download style="color:#FFD400">Download video</a> &middot; <a href="{meta.get('cover', '')}" download style="color:#FFD400">Download cover</a></p>
 <h3>Cover</h3><img src="{meta.get('cover', '')}" style="width:50%;border-radius:8px">
 <h3>Caption</h3><pre>{html.escape(meta['caption'])}</pre></body></html>"""
 
