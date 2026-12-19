@@ -42,9 +42,10 @@ def _source_image(visuals: list[list[Clip]]) -> Image.Image:
     raise RuntimeError("No visuals for the cover")
 
 
-def _fit_font(draw: ImageDraw.ImageDraw, text: str, path: str, start: int, max_w: int, max_lines: int):
+def _fit_font(draw: ImageDraw.ImageDraw, text: str, path: str, start: int, max_w: int, max_lines: int,
+              min_size: int = 40):
     size = start
-    while size > 40:
+    while size > min_size:
         font = ImageFont.truetype(path, size)
         lines = _wrap(draw, text, font, max_w)
         if len(lines) <= max_lines and all(draw.textlength(l, font=font) <= max_w for l in lines):
@@ -64,19 +65,19 @@ def make_cover(visuals: list[list[Clip]], car_name: str, title: str, out: str) -
     max_w = W - 120
 
     y = PHOTO_Y + PHOTO_H + 70
-    label_font = ImageFont.truetype(FONT_BOLD, 40)
-    draw.text((W / 2, y), "CARLORE DAILY", font=label_font, fill=YELLOW, anchor="mm")
-    y += 60
 
-    name_font, name_lines = _fit_font(draw, car_name.upper(), FONT_BLACK, 120, max_w, 2)
+    # one line if it stays big enough, otherwise two
+    name_font, name_lines = _fit_font(draw, car_name.upper(), FONT_BLACK, 120, max_w, 1, min_size=84)
+    if " ".join(name_lines) != car_name.upper() or draw.textlength(name_lines[0], font=name_font) > max_w:
+        name_font, name_lines = _fit_font(draw, car_name.upper(), FONT_BLACK, 120, max_w, 2)
     lh = name_font.size * 1.05
     for line in name_lines:
         y += lh / 2
         draw.text((W / 2, y), line, font=name_font, fill=WHITE, anchor="mm", stroke_width=4, stroke_fill=(0, 0, 0))
         y += lh / 2
 
-    y += 30
-    hook_font, hook_lines = _fit_font(draw, title, FONT_BOLD, 54, max_w, 3)
+    y += 24
+    hook_font, hook_lines = _fit_font(draw, title, FONT_BOLD, 44, max_w, 2)
     lh = hook_font.size * 1.2
     for line in hook_lines:
         if y + lh > 1660:
