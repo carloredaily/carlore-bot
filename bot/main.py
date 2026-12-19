@@ -38,6 +38,7 @@ def build_caption(script: dict, credits: list[str]) -> str:
 
 
 def generate(out: Path) -> None:
+    from .cover import make_cover
     from .media import find_visuals
     from .render import render
     from .script import write_script
@@ -63,9 +64,15 @@ def generate(out: Path) -> None:
     video_name = f"reel-{day.isoformat()}.mp4"
     duration = render(segments, visuals, script["on_screen_title"], wav, str(out / video_name),
                       seed=day.toordinal())
+    cover_name = f"cover-{day.isoformat()}.jpg"
+    try:
+        make_cover(visuals, car_name, script["on_screen_title"], str(out / cover_name))
+    except Exception as e:  # a missing cover must never stop the Reel
+        print(f"::warning::No cover: {e}")
+        cover_name = ""
     caption = build_caption(script, [c.credit for clips in visuals for c in clips])
 
-    meta = {"date": day.isoformat(), "topic": topic, "video": video_name, "duration": round(duration, 1),
+    meta = {"date": day.isoformat(), "topic": topic, "video": video_name, "cover": cover_name, "duration": round(duration, 1),
             "caption": caption, "script": texts}
     (out / "latest.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     (out / "index.html").write_text(_preview_page(meta), encoding="utf-8")
@@ -79,7 +86,8 @@ def _preview_page(meta: dict) -> str:
 <style>body{{font-family:system-ui;background:#111;color:#eee;max-width:480px;margin:auto;padding:16px}}
 video{{width:100%;border-radius:12px}}pre{{white-space:pre-wrap;background:#222;padding:12px;border-radius:8px}}</style>
 </head><body><h2>{html.escape(meta['topic'])}</h2><p>{meta['date']} &middot; {meta['duration']}s</p>
-<video src="{meta['video']}" controls playsinline></video>
+<video src="{meta['video']}" poster="{meta.get('cover', '')}" controls playsinline></video>
+<h3>Cover</h3><img src="{meta.get('cover', '')}" style="width:50%;border-radius:8px">
 <h3>Caption</h3><pre>{html.escape(meta['caption'])}</pre></body></html>"""
 
 
@@ -91,7 +99,8 @@ def publish(site_url: str) -> None:
     meta = requests.get(site_url + "latest.json", timeout=30).json()
     print(f"Publishing {meta['video']}: {meta['topic']}")
     token = refresh_token(token)
-    publish_reel(site_url + meta["video"], meta["caption"], token)
+    cover = site_url + meta["cover"] if meta.get("cover") else None
+    publish_reel(site_url + meta["video"], meta["caption"], token, cover_url=cover)
 
 
 def main() -> None:

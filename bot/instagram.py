@@ -43,7 +43,7 @@ def refresh_token(token: str) -> str:
     return data["access_token"]
 
 
-def publish_reel(video_url: str, caption: str, token: str) -> str:
+def publish_reel(video_url: str, caption: str, token: str, cover_url: str | None = None) -> str:
     BASE = _base(token)
     ig_id = os.environ.get("IG_USER_ID", "").strip()
     if not ig_id:
@@ -51,19 +51,17 @@ def publish_reel(video_url: str, caption: str, token: str) -> str:
         ig_id = me["user_id"]
     print(f"Publishing to Instagram account {ig_id}")
 
-    container = _check(
-        requests.post(
-            f"{BASE}/{ig_id}/media",
-            data={
-                "media_type": "REELS",
-                "video_url": video_url,
-                "caption": caption,
-                "share_to_feed": "true",
-                "access_token": token,
-            },
-            timeout=60,
-        )
-    )["id"]
+    data = {
+        "media_type": "REELS",
+        "video_url": video_url,
+        "caption": caption,
+        "share_to_feed": "true",
+        "access_token": token,
+    }
+    if cover_url:
+        data["cover_url"] = cover_url
+        print(f"Cover: {cover_url}")
+    container = _check(requests.post(f"{BASE}/{ig_id}/media", data=data, timeout=60))["id"]
 
     for _ in range(20):  # up to 10 minutes
         time.sleep(30)
