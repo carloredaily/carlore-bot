@@ -8,7 +8,12 @@ import time
 import requests
 
 API_VERSION = os.environ.get("IG_API_VERSION", "v24.0")
-BASE = f"https://graph.instagram.com/{API_VERSION}"
+
+
+def _base(token: str) -> str:
+    """Instagram-login tokens (IG...) use graph.instagram.com, Facebook-style tokens (EAA...) graph.facebook.com."""
+    host = "graph.facebook.com" if token.startswith("EAA") else "graph.instagram.com"
+    return f"https://{host}/{API_VERSION}"
 
 
 def _check(r: requests.Response) -> dict:
@@ -20,6 +25,8 @@ def _check(r: requests.Response) -> dict:
 
 def refresh_token(token: str) -> str:
     """Extend the long-lived token by 60 days. Returns the (possibly new) token."""
+    if token.startswith("EAA"):
+        return token  # system-user tokens never expire
     r = requests.get(
         "https://graph.instagram.com/refresh_access_token",
         params={"grant_type": "ig_refresh_token", "access_token": token},
@@ -37,9 +44,12 @@ def refresh_token(token: str) -> str:
 
 
 def publish_reel(video_url: str, caption: str, token: str) -> str:
-    me = _check(requests.get(f"{BASE}/me", params={"fields": "user_id,username", "access_token": token}, timeout=30))
-    ig_id = me["user_id"]
-    print(f"Publishing to @{me.get('username')}")
+    BASE = _base(token)
+    ig_id = os.environ.get("IG_USER_ID", "").strip()
+    if not ig_id:
+        me = _check(requests.get(f"{BASE}/me", params={"fields": "user_id,username", "access_token": token}, timeout=30))
+        ig_id = me["user_id"]
+    print(f"Publishing to Instagram account {ig_id}")
 
     container = _check(
         requests.post(

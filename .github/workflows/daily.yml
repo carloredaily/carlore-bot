@@ -87,3 +87,4 @@ jobs:
         run: python -m bot.main publish --site-url "${{ needs.deploy.outputs.url }}"
         env:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ vars.IG_USER_ID || '17841426489785289' }}
