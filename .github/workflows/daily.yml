@@ -2,7 +2,7 @@ name: Daily Reel
 
 on:
   schedule:
-    - cron: "0 15 * * *" # 16:00 Brussels time in winter, 17:00 in summer
+    - cron: "0 12 * * *" # 13:00 Brussels in winter, 14:00 in summer; the post waits until 16:00
   workflow_dispatch:
     inputs:
       topic:
@@ -85,6 +85,14 @@ jobs:
       - run: pip install requests
       - name: Wait for the preview site to update
         run: sleep 90
+      - name: Wait until 16:00 Brussels time
+        if: github.event_name == 'schedule'
+        run: |
+          # Publishing takes about 2 minutes, so start at 15:58 local time (summer and winter).
+          target=$(TZ=Europe/Brussels date -d "today 15:58" +%s)
+          wait=$(( target - $(date +%s) ))
+          echo "Waiting $wait seconds"
+          if [ "$wait" -gt 0 ]; then sleep "$wait"; fi
       - name: Post to Instagram
         run: python -m bot.main publish --site-url "${{ needs.deploy.outputs.url }}"
         env:
