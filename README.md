@@ -12,7 +12,7 @@ Elke dag om 16:00 (Belgische tijd) draait de workflow **Daily Reel** op GitHub:
 4. **Beeld**: per zin kiest Claude wat er getoond moet worden. Gaat het over de auto zelf, dan zoekt de bot vrije video's en foto's van die exacte auto op Wikimedia Commons. Gaat het over iets rond de auto (een rally, een fabriek, een race), dan zoekt hij een passende stockvideo op Pixabay. Makers worden vermeld in de caption.
 5. **Montage**: verticale video van 1080x1920 met een langzame zoom, een titel en ondertitels woord per woord.
 6. **Preview**: de video verschijnt op `https://carloredaily.github.io/carlore-bot/`.
-7. **Posten**: automatisch als `AUTO_PUBLISH` aan staat. Anders druk je zelf op **Publish latest Reel**.
+7. **Posten**: de dagelijkse run van 16:00 post automatisch. Handmatige testruns posten niet; die post je met **Publish latest Reel**.
 
 **Kosten:** GitHub, de stem, de foto's en Instagram zijn gratis. Alleen Claude kost iets, naar schatting $1 tot $2 per maand.
 
@@ -50,7 +50,7 @@ De token is 60 dagen geldig. De bot verlengt hem bij elke post. Als Instagram oo
 Bekijk elke dag de preview-pagina. Is de video goed? Ga dan naar **Actions > Publish latest Reel > Run workflow**. Dat werkt ook in de GitHub-app op je gsm.
 
 ### 8. Volledig automatisch
-Ben je tevreden over de kwaliteit? Ga naar **Settings > Secrets and variables > Actions > Variables** en maak `AUTO_PUBLISH` aan met waarde `true`. Vanaf dan post de bot elke dag zelf.
+Automatisch posten staat aan. Wil je het pauzeren? Ga naar **Settings > Secrets and variables > Actions > Variables** en maak `AUTO_PUBLISH` aan met waarde `false`. Verwijder die variabele om weer automatisch te posten.
 
 ## Aanpassen
 

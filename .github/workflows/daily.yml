@@ -73,7 +73,9 @@ jobs:
 
   publish:
     needs: deploy
-    if: vars.AUTO_PUBLISH == 'true'
+    # Scheduled runs post automatically (turn off with variable AUTO_PUBLISH=false).
+    # Manual test runs only post when AUTO_PUBLISH=true.
+    if: (github.event_name == 'schedule' && vars.AUTO_PUBLISH != 'false') || vars.AUTO_PUBLISH == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
