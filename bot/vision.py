@@ -46,6 +46,62 @@ def _image_block(url: str) -> dict | None:
                                          "data": base64.b64encode(r.content).decode()}}
 
 
+PHOTO_SYSTEM = """You check photos for a short video about a classic car. You get the car \
+the video is about and numbered photos. List the numbers of the photos that are good to \
+show, best first. Only accept a photo when:
+- it is a real photo of a real, full-size example of that exact car model (a racing or \
+road version of the same model is fine);
+- the car is clearly visible and is the main subject.
+Reject everything else: game controllers, consoles, game screenshots, scale models, toys, \
+merchandise, posters, drawings, AI-generated images, loose parts, signs, people without \
+the car, and other car models (also a modern successor with a similar name).
+When you are not sure, reject the photo. An empty list is a fine answer."""
+
+PHOTO_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "good": {"type": "array", "items": {"type": "integer"}},
+        "reason": {"type": "string"},
+    },
+    "required": ["good", "reason"],
+    "additionalProperties": False,
+}
+
+
+def approve_photos(car: str, candidates: list[dict]) -> list[dict]:
+    """Return only the candidates that really show the car, best first.
+
+    Photos that cannot be loaded or judged are never approved."""
+    content: list[dict] = []
+    shown: list[dict] = []
+    for c in candidates:
+        block = _image_block(c.get("thumb") or c["url"])
+        if block is None:
+            continue
+        content += [{"type": "text", "text": f"Photo {len(shown)}:"}, block]
+        shown.append(c)
+    if not shown:
+        return []
+    content.append({"type": "text", "text": f"Car: {car}\nWhich photos (0 to {len(shown) - 1}) are good?"})
+    client = anthropic.Anthropic()
+    response = client.beta.messages.create(
+        model=MODEL,
+        max_tokens=4000,
+        betas=["server-side-fallback-2026-07-01"],
+        fallbacks="default",
+        output_config={"effort": "low", "format": {"type": "json_schema", "schema": PHOTO_SCHEMA}},
+        system=PHOTO_SYSTEM,
+        messages=[{"role": "user", "content": content}],
+    )
+    if response.stop_reason in ("refusal", "max_tokens"):
+        print(f"  Photo check gave no answer ({response.stop_reason}), photos rejected")
+        return []
+    answer = json.loads("".join(b.text for b in response.content if b.type == "text"))
+    good = [i for i in dict.fromkeys(answer["good"]) if 0 <= i < len(shown)]
+    print(f"  Photo check: {len(good)} of {len(shown)} approved ({answer['reason'][:200]})")
+    return [shown[i] for i in good]
+
+
 def pick(sentence: str, car: str, candidates: list[dict], max_candidates: int = 6) -> dict | None:
     """candidates need a "thumb" URL. Returns the chosen candidate or None."""
     content: list[dict] = []
