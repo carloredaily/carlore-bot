@@ -22,7 +22,7 @@ MAX_VIDEO_BYTES = 120_000_000
 
 # Licenses that allow commercial reuse (credit is given in the caption).
 ALLOWED_LICENSES = re.compile(r"^(cc0|public domain|pd|cc by(-sa)? [0-9.]+)", re.I)
-BAD_WORDS = re.compile(r"logo|badge|emblem|interior|engine bay|diagram|map|drawing|toy|model kit|lego", re.I)
+BAD_WORDS = re.compile(r"logo|badge|emblem|interior|engine bay|diagram|map|drawing|toy|model kit|lego|replica|\bai[- _]generated", re.I)
 
 
 @dataclass
@@ -88,6 +88,7 @@ def _commons_candidates(query: str, kind: str = "photo") -> list[dict]:
                 "url": (info.get("thumburl") or info["url"]) if kind == "photo" else info["url"],
                 "credit": f"{artist[:60]} ({license_name}, Wikimedia Commons)" if needs_credit else "",
                 "thumb": info.get("thumburl"),
+                "title": p.get("title", ""),
             }
         )
     print(f"Commons {kind} '{query}': {len(pages)} results, {len(out)} usable, skipped {reasons}")
