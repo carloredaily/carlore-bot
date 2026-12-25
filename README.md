@@ -9,7 +9,7 @@ Elke dag rond 13:00 (Belgische tijd) maakt de workflow **Daily Reel** de video e
 1. **Onderwerp**: het volgende onderwerp uit `topics.txt`.
 2. **Script**: Claude schrijft een script van 30 tot 40 seconden, met een hook, het verhaal en een vraag aan de kijker.
 3. **Stem**: Kokoro, een gratis open-source AI-stem, leest het script voor.
-4. **Beeld**: per zin kiest Claude wat er getoond moet worden. Gaat het over de auto zelf, dan zoekt de bot vrije video's en foto's van die exacte auto op Wikimedia Commons. Gaat het over iets rond de auto (een rally, een fabriek, een race), dan zoekt hij een passende stockvideo op Pixabay. Makers worden vermeld in de caption.
+4. **Beeld**: per zin kiest Claude wat er getoond moet worden. Gaat het over de auto zelf, dan zoekt de bot vrije video's en foto's van die exacte auto op Wikimedia Commons. Gaat het over iets rond de auto (een rally, een fabriek, een race), dan zoekt hij een passende stockvideo op Pixabay. Claude bekijkt elke video en elke foto en keurt alles af wat niet de juiste auto toont. Makers worden vermeld in de caption.
 5. **Montage**: verticale video van 1080x1920 met een langzame zoom, een titel en ondertitels woord per woord.
 6. **Preview**: de video verschijnt op `https://carloredaily.github.io/carlore-bot/`.
 7. **Posten**: de dagelijkse run post automatisch om 16:00. Handmatige testruns posten niet; die post je met **Publish latest Reel**.

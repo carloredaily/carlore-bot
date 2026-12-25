@@ -11,14 +11,13 @@ from pathlib import Path
 
 import requests
 
-from .vision import pick
+from .vision import approve_photos, pick
 
 USER_AGENT = "CarloreDailyBot/1.0 (https://github.com/carloredaily/carlore-bot)"
 COMMONS_API = "https://commons.wikimedia.org/w/api.php"
-PEXELS_API = "https://api.pexels.com/v1/search"
 PEXELS_VIDEO_API = "https://api.pexels.com/videos/search"
-PIXABAY_API = "https://pixabay.com/api/"
 PIXABAY_VIDEO_API = "https://pixabay.com/api/videos/"
+PHOTO_BATCH = 5  # photos per check by Claude
 MAX_VIDEO_BYTES = 120_000_000
 
 # Licenses that allow commercial reuse (credit is given in the caption).
@@ -32,6 +31,7 @@ class Clip:
     kind: str  # "photo" or "video"
     fullscreen: bool  # True for vertical stock video that fills the screen
     credit: str  # empty when no credit is required
+    source: str = ""  # where the file came from, for the log
 
 
 def _strip_html(s: str) -> str:
@@ -94,20 +94,6 @@ def _commons_candidates(query: str, kind: str = "photo") -> list[dict]:
     return out
 
 
-def _pexels_candidates(query: str) -> list[dict]:
-    key = os.environ.get("PEXELS_API_KEY")
-    if not key:
-        return []
-    r = requests.get(
-        PEXELS_API,
-        params={"query": query, "orientation": "landscape", "per_page": 10},
-        headers={"Authorization": key},
-        timeout=30,
-    )
-    r.raise_for_status()
-    return [{"url": p["src"]["large2x"], "credit": ""} for p in r.json().get("photos", [])]
-
-
 def _pexels_videos(query: str, orientation: str) -> list[dict]:
     key = os.environ.get("PEXELS_API_KEY")
     if not key:
@@ -159,18 +145,6 @@ def _pixabay_videos(query: str) -> list[dict]:
     return out
 
 
-def _pixabay_photos(query: str) -> list[dict]:
-    key = os.environ.get("PIXABAY_API_KEY")
-    if not key:
-        return []
-    r = requests.get(PIXABAY_API, params={"key": key, "q": query[:100], "image_type": "photo",
-                                         "orientation": "horizontal", "per_page": 20,
-                                         "safesearch": "true"}, timeout=30)
-    r.raise_for_status()
-    return [{"url": h["largeImageURL"], "credit": "", "id": f"pixabay-{h['id']}"}
-            for h in r.json().get("hits", []) if h.get("largeImageURL")]
-
-
 def _video_seconds(path: Path) -> float:
     """Length of the video stream in seconds, 0 if it cannot be read."""
     import subprocess
@@ -197,6 +171,7 @@ def find_visuals(segments: list[dict], car_name: str, workdir: Path) -> list[lis
     """For every script segment a list of 1 or 2 clips. Never uses the same file twice."""
     workdir.mkdir(parents=True, exist_ok=True)
     used: set[str] = set()
+    rejected: set[str] = set()  # photos Claude refused; do not ask again
     n = 0
 
     def take(cands: list[dict], kind: str, fullscreen: bool, limit: int) -> list[Clip]:
@@ -217,17 +192,29 @@ def find_visuals(segments: list[dict], car_name: str, workdir: Path) -> list[lis
             if kind == "video" and _video_seconds(path) < 2.5:
                 print(f"Unusable video, skipping: {c['url']}")
                 continue
-            clips.append(Clip(str(path), kind, c.get("portrait", fullscreen), c["credit"]))
+            clips.append(Clip(str(path), kind, c.get("portrait", fullscreen), c["credit"], c["url"]))
             if len(clips) >= limit:
                 break
         return clips
 
     def car_photos(query: str, limit: int) -> list[Clip]:
-        for search in (query, car_name, f"{car_name} classic car"):
-            clips = take(_commons_candidates(search, "photo"), "photo", False, limit)
+        """Photos of the car that Claude approved. Empty when there are none left."""
+        clips: list[Clip] = []
+        for search in dict.fromkeys((query, car_name, f"{car_name} classic car")):
+            fresh = [c for c in _commons_candidates(search, "photo") if c["url"] not in used and c["url"] not in rejected]
+            for i in range(0, len(fresh), PHOTO_BATCH):
+                batch = fresh[i:i + PHOTO_BATCH]
+                good = approve_photos(car_name, batch)
+                rejected.update(c["url"] for c in batch if c not in good)
+                new = take(good, "photo", False, limit - len(clips))
+                for clip in new:
+                    print(f"  Photo used: {clip.source}")
+                clips += new
+                if len(clips) >= limit:
+                    return clips
             if clips:
                 return clips
-        return take(_pixabay_photos("classic car") + _pexels_candidates("classic car"), "photo", False, limit)
+        return clips
 
     def checked(cands: list[dict], sentence: str) -> list[Clip]:
         """Let Claude look at the unused candidates and keep only one that really fits."""
@@ -246,10 +233,14 @@ def find_visuals(segments: list[dict], car_name: str, workdir: Path) -> list[lis
             clips = checked(car_videos, seg["text"])
         if not clips:
             clips = car_photos(seg["image_query"], 2)
-        if not clips:
-            if result:  # reuse the previous visual rather than fail
-                clips = result[-1]
-            else:
-                raise RuntimeError(f"No usable visual found for: {seg['text']}")
         result.append(clips)
+
+    # A sentence without a good photo repeats approved footage of a neighbour; never something unchecked.
+    filled = [i for i, clips in enumerate(result) if clips]
+    if not filled:
+        raise RuntimeError(f"No approved footage found for {car_name}")
+    for i, clips in enumerate(result):
+        if not clips:
+            result[i] = result[min(filled, key=lambda j: abs(j - i))]
+            print(f"No approved visual for sentence {i + 1}, repeating an earlier or later one")
     return result
